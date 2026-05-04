@@ -4,8 +4,11 @@ import (
 	"fmt"
 )
 
-var colorMap = map[string]string{}
+
 
 func main() {
+
+	fmt.Print("\033[35m")
+	fmt.Println("Umar")
 
 }

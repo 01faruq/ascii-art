@@ -1,6 +1,5 @@
 package functions
 
-import "strings"
 
 var colors = map[string]string{
 	"black":   "\033[30m",
@@ -16,10 +15,23 @@ var colors = map[string]string{
 const reset = "\033[0m"
 
 func FindMatches(text, sub string) []bool {
-	match:= make([]bool, len(text) )
-	for i, chr:= range text{
-		if 
-	} 
-	
+	matches:= make([]bool, len(text)) 
 
+	if sub == ""{
+		for i := range matches{
+			matches[i]= true
+		}
+		return matches
+	}
+
+	for i:=0; i<= len(text)-len(sub); i++{
+		if text[i : len(sub)+i] == sub{
+			for j:= 0; j<len(sub); j++{
+				matches[i+j]= true
+			}
+		}
+	}
+	return matches
 }
+
+
