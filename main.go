@@ -8,79 +8,69 @@ import (
 	"strings"
 )
 
-func parseArgs(args []string) (color, substring, input string, err error) {
-
-	if len(args) < 2 {
-		return "", "", "", fmt.Errorf("Usage: go run . [OPTION] [STRING]")
-	}
-
-	// Case 1: no flag
-	if !strings.HasPrefix(args[1], "--color=") {
-		if len(args) != 2 {
-			return "", "", "", fmt.Errorf("Usage: go run . [OPTION] [STRING]")
-		}
-		return "", "", args[1], nil
-	}
-
-	// extract color
-	color = strings.TrimPrefix(args[1], "--color=")
-
-	// Case 2: color + string
-	if len(args) == 3 {
-		return color, "", args[2], nil
-	}
-
-	// Case 3: color + substring + string
-	if len(args) == 4 {
-		return color, args[2], args[3], nil
-	}
-
-	return "", "", "", fmt.Errorf("Usage: go run . [OPTION] [STRING]")
-}
-
 func main() {
 
-	color, sub, userInput, err := parseArgs(os.Args)
-	if err != nil {
-		fmt.Println(err)
-		return
-	}
-
-	if len(os.Args) < 2 {
-		log.Fatal(`Usage: go run . "string"`)
-	}
-	fontBanner := "banner/standard.txt"
-
-	// check if a banner is passed to the arguments
-	if len(os.Args) == 5 {
-		if !strings.HasSuffix(os.Args[4], ".txt") {
-			fontBanner = "banner/" + os.Args[4] + ".txt"
-		} else {
-
-			fontBanner = "banner/" + os.Args[4]
-		}
-	}
-
-	// check for edge cases
-	// userInput := os.Args[1]
-	// if userInput == "" {
-	// 	return
-	// }
-	if userInput == "\\n" {
-		fmt.Println()
-		return
-	}
-	// load Banner file
-	banner, err := f.LoadBanner(fontBanner)
+	// Read the Parse Arguments
+	color, sub, input, bannerType, err := ParseArgs(os.Args)
 	if err != nil {
 		log.Fatal(err)
 	}
-
-	GeneratedAscii, err := f.GenerateASCII(banner, userInput, color, sub)
+	font := "standard.txt"
+	// check if a banner is passed to the arguments
+	if bannerType != "" {
+		font = bannerType + ".txt"
+	}
+	// load Banner file
+	banner, err := f.LoadBanner("banner/" + font)
 	if err != nil {
-		fmt.Println(err)
-		return
+		log.Fatal(err)
+	}
+	// Generate ASCII Art
+	result, err := f.GenerateASCII(banner, input, color, sub)
+	if err != nil {
+		log.Fatal(err)
 	}
 	// print Ascii Art to the Terminal
-	fmt.Print(GeneratedAscii)
+	fmt.Print(result)
+
 }
+
+func ParseArgs(arg []string) (color, subString, text, banner string, err error) {
+	// No Argument
+	if len(arg) < 2 {
+		return "", "", "", "", fmt.Errorf(usage)
+	}
+
+	// No substring and banner but have color and text
+	if len(arg) == 3 && strings.HasPrefix(arg[1], "--color=") {
+		return strings.TrimPrefix(arg[1], "--color="), "", arg[2], "", nil
+	}
+	// No subString and color, but have text and  banner
+	if len(arg) == 3 && IsBannerFile(arg[2]) {
+		return "", "", arg[1], arg[2], nil
+	}
+	// Single Argument (only text)
+	if len(arg) == 2 {
+		return "", "", arg[1], "", nil
+	}
+	// with color + subString and text but No banner
+	if len(arg) == 4 && strings.HasPrefix(arg[1], "--color=") {
+		return strings.TrimPrefix(arg[1], "--color="), arg[2], arg[3], "", nil
+	}
+	// full args with color, subString, text, and banner
+	if len(arg) == 5 && strings.HasPrefix(arg[1], "--color=") && IsBannerFile(arg[4]) {
+		return strings.TrimPrefix(arg[1], "--color="), arg[2], arg[3], arg[4], nil
+	}
+	return "", "", "", "", fmt.Errorf(usage)
+
+}
+
+func IsBannerFile(s string) bool {
+	if s == "standard" || s == "thinkertoy" || s == "shadow" {
+		return true
+	}
+	return false
+}
+
+const usage = `Usage: go run . [OPTION] [STRING]
+EX: go run . --color=<color> <substring to be colored> "something"`
