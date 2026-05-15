@@ -40,11 +40,11 @@ func TestFindMatches(t *testing.T) {
 			subText: "aa",
 			want:    []bool{true, true, true, true},
 		},
-				{
+		{
 			name:    "Non-existing substring",
 			text:    "hello",
 			subText: "xyz",
-			want:    []bool{false, false,false,false,false},
+			want:    []bool{false, false, false, false, false},
 		},
 	}
 
