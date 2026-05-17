@@ -18,86 +18,68 @@ func ParseArgs(args []string) (Config, error) {
 		return cfg, fmt.Errorf(usage)
 	}
 	// ignore the program name
-	a:= args[1:]
+	a := args[1:]
 
 	// check for flags in the args
 	for len(a) > 0 {
-		switch{
+		switch {
 		case strings.HasPrefix(a[0], "--color="):
 			cfg.Color = strings.TrimPrefix(a[0], "--color=")
-			if cfg.Color == ""{
+			if cfg.Color == "" {
 				return cfg, fmt.Errorf("missing color value")
 			}
-			a=a[1:]
+			a = a[1:]
+			// if a flag is found i.e --color then it change our a to start from the next args,
+			// the next arg will still be at index 0, this allow for multiple flag checks
+			// e.g: go run . --output=file.txt --color=red o hello standard
+
+		case strings.HasPrefix(a[0], "--output="):
+			cfg.Output = strings.TrimPrefix(a[0], "--output=")
+			if cfg.Output == "" {
+				return cfg, fmt.Errorf("missing output value")
+			}
+			a = a[1:]
+		default:
+			goto OTHERS
 		}
 	}
 
-
-//go run . --output=file.txt --color=red o hello standard
-
-
-
-
-
-	// No subString and color, but have text and  banner
-	if len(args) == 3 && IsBannerFile(args[2]) {
-		cfg.Text = args[1]
-		cfg.Banner = args[2]
-
-		return cfg, nil
-	}
-	// No substring and banner but have color and text
-	if len(args) == 3 && strings.HasPrefix(args[1], "--color=") {
-		cfg.Color = strings.TrimPrefix(args[1], "--color=")
-		if cfg.Color == "" {
-			return cfg, fmt.Errorf("missing color")
+OTHERS:
+	switch len(a) {
+	case 1:
+		// only Text
+		if !IsBannerFile(a[0]) {
+			cfg.Text = a[0]
+		}
+	case 2:
+		// either text and banner
+		if IsBannerFile(a[1]) {
+			cfg.Text = a[0]
+			cfg.Banner = a[1]
 		} else {
-			cfg.Text = args[2]
-			return cfg, nil
+			// OR sub and Text
+			cfg.Sub = a[0]
+			cfg.Text = a[1]
 		}
-	}
-	// Single Argument (only text)
-	if len(args) == 2 {
-		cfg.Text = args[1]
-		return cfg, nil
-	}
-	// with color + subString and text but No banner
-	if len(args) == 4 && strings.HasPrefix(args[1], "--color=") {
-		cfg.Color = strings.TrimPrefix(args[1], "--color=")
-		if cfg.Color == "" {
-			return cfg, fmt.Errorf("missing color")
-		} else {
-			cfg.Sub = args[2]
-			cfg.Text = args[3]
+	case 3:
+		// for full input check if last input is IsBannerFile
+		if !IsBannerFile(a[2]) {
+			return cfg, fmt.Errorf(usage)
 		}
-		return cfg, nil
+		//go run . --output=file.txt --color=red o hello standard
+		cfg.Sub = a[0]
+		cfg.Text = a[1]
+		cfg.Banner = a[2]
+
+	default:
+		return cfg, fmt.Errorf(usage)
 	}
-	// full args with color, subString, text, and banner
-	if len(args) == 5 && strings.HasPrefix(args[1], "--color=") && IsBannerFile(args[4]) {
-		cfg.Color = strings.TrimPrefix(args[1], "--color=")
-		if cfg.Color == "" {
-			return cfg, fmt.Errorf("missing color")
-		} else {
-			cfg.Sub = args[2]
-			cfg.Text = args[3]
-			cfg.Banner = args[4]
-		}
-		return cfg, nil
-	}
-	return cfg, fmt.Errorf(usage)
+	return cfg, nil
 }
 
 const usage = `Usage: go run . [OPTION] [STRING]
 EX: go run . --color=<color> <substring to be colored> "something"
 `
-
-const usage = `Usage: go run . [OPTION] [STRING]
-EX: go run . --color=<color> <substring to be colored> "something"`
-
-Usage: go run . [OPTION] [STRING] [BANNER]
-
-EX: go run . --output=<fileName.txt> something standard
-
 func IsBannerFile(s string) bool {
 	if s == "standard" || s == "thinkertoy" || s == "shadow" {
 		return true

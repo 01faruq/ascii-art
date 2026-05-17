@@ -5,16 +5,27 @@ import (
 	"strings"
 )
 
-func GenerateASCII(banner []string, input string, color string, sub string) (string, error) {
-	text := strings.ReplaceAll(input, "\\n", "\n")
-	texts := strings.Split(text, "\n")
+type ASCIIInput struct{
+	Banner []string
+	Text, Color, Sub string
+}
 
-	if color != "" {
-		if _, ok := colors[color]; !ok {
-			return "", fmt.Errorf("invalid color: %v", color)
+func GenerateASCII(in ASCIIInput) (string, error) {
+
+	Text := strings.ReplaceAll(in.Text, "\\n", "\n")
+	texts := strings.Split(Text, "\n")
+
+	if in.Color != "" {
+		if _, ok := colors[in.Color]; !ok {
+			return "", fmt.Errorf("invalid in.Color: %v", in.Color)
 		}
 	}
 
+	// get the in.Color code if in.Color is specified
+	colorCode := ""
+	if in.Color != "" {
+		colorCode = colors[in.Color]
+	}
 	var Art strings.Builder
 	for index, word := range texts {
 		if word == "" && index == len(texts)-1 {
@@ -24,7 +35,7 @@ func GenerateASCII(banner []string, input string, color string, sub string) (str
 			Art.WriteString("\n")
 			continue
 		}
-		matches := FindMatches(word, sub)
+		matches := FindMatches(word, in.Sub)
 		for line := 1; line <= 8; line++ {
 			for i, char := range word {
 				// check Non Ascii character
@@ -32,18 +43,13 @@ func GenerateASCII(banner []string, input string, color string, sub string) (str
 					return "", fmt.Errorf("invalid character: %q", char)
 				}
 				startIndex := int(char-32) * 9
-				// get the color code if color is specified
-				colorCode := ""
-				if color != "" {
-					colorCode = colors[color]
-				}
 				// check if the char is marked as "true" i.e to be colored
-				if matches[i] {
+				if matches[i] && colorCode != "" {
 					Art.WriteString(colorCode)
-					Art.WriteString(banner[startIndex+line])
+					Art.WriteString(in.Banner[startIndex+line])
 					Art.WriteString(reset)
 				} else {
-					Art.WriteString(banner[startIndex+line])
+					Art.WriteString(in.Banner[startIndex+line])
 
 				}
 			}
