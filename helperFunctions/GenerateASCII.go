@@ -21,7 +21,7 @@ func GenerateASCII(in ASCIIInput) (string, error) {
 		}
 	}
 
-	// get the in.Color code if in.Color is specified
+	// get the Color code if Color is specified
 	colorCode := ""
 	if in.Color != "" {
 		colorCode = colors[in.Color]
